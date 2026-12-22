@@ -1,35 +1,26 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.19.0/axios.min.js"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.css"
-    />
-
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Pick two movies and see which one wins" />
+    <title>Movie Fight</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div class="hero__body">
-      <div class="container">
-        <h2 class="hero__body-heading">
-          Movie Fight App
-          <span class="icon1">
-            <i class="film"></i>
-          </span>
-        </h2>
+    <header>
+      <h1>Movie Fight</h1>
+      <p>Pick two movies. The one that wins more rounds takes the fight.</p>
+    </header>
+    <main>
+      <p id="result" role="status"></p>
+      <div class="ring">
+        <section id="left" aria-label="First movie"></section>
+        <section id="right" aria-label="Second movie"></section>
       </div>
-    </div>
-
-    <div class="container">
-      <div class="auto__complete"></div>
-      <div class="auto__complete2"></div>
-      <div class="auto__complete3"></div>
-      <div class="movie__details"></div>
-      </div>
-    </div>
-    <script src="utils.js"></script>
-    <script src="autoComplete.js"></script>
-    <script src="index.js"></script>
+      <div id="rounds"></div>
+    </main>
+    <footer>Movie data from <a href="https://www.omdbapi.com">OMDb</a></footer>
+    <script type="module" src="index.js"></script>
   </body>
 </html>
