@@ -1,86 +1,73 @@
-//Movie app JS
-const fetchMovie = async searchInput => {
-  const response = await axios.get("http://www.omdbapi.com", {
-    params: {
-      apikey: "4e5e4294",
-      s: searchInput
-    }
-  });
-  //error checking will implement error message
-  if (response.data.Error) {
-    return [];
-  }
-  return response.data.Search;
-};
+import { getMovie, searchMovies } from "./api.js";
+import { createAutoComplete } from "./auto_complete.js";
+import { fight } from "./fight.js";
+import { element, poster } from "./utils.js";
 
-createAutoComplete({
-  root: document.querySelector(".auto__complete"),
-  renderOption(movie) {
-    const imageSrc = movie.Poster === "N/A" ? "" : movie.Poster;
-    return `
-<img src="${imageSrc}" class="dropdown__poster"/>
-<div class"dropdown__item-div">
-<h5 class="dropdown__item-heading">${movie.Title}</h5>
-<h5 class="dropdown__item-heading">${movie.Year}</h5>
-</div>
-`;
-  }
-});
+const corners = { left: null, right: null };
+const latest = { left: 0, right: 0 };
+const result = document.querySelector("#result");
+const rounds = document.querySelector("#rounds");
 
-createAutoComplete({
-  root: document.querySelector(".auto__complete2")
-});
+const showMovie = (movie, target) =>
+  target.replaceChildren(
+    poster(movie),
+    element("h2", {}, movie.Title),
+    element("p", {}, `${movie.Year}, ${movie.Genre}`),
+    element("p", {}, movie.Plot === "N/A" ? "" : movie.Plot)
+  );
 
-createAutoComplete({
-  root: document.querySelector(".auto__complete3")
-});
-//Selecting input and adding event listener and debounce function
+const showFight = () => {
+  const { left, right } = corners;
+  rounds.replaceChildren();
+  result.textContent = "";
+  if (!left || !right) return;
 
-//adding functionality to click off list and collapse menu
+  const score = fight(left, right);
+  result.textContent =
+    score.left === score.right
+      ? `It's a draw, ${score.left} to ${score.right}`
+      : score.left > score.right
+      ? `${left.Title} wins, ${score.left} to ${score.right}`
+      : `${right.Title} wins, ${score.right} to ${score.left}`;
 
-// document.addEventListener("click", event => {
-//   dropdown.classList.remove("not-active");
-//   dropdown.classList.add("is-active");
-//   console.log(event.target);
-// });
-
-//function to fetch further details using imdbID
-const getMovieInfo = async result => {
-  const response = await axios.get("http://www.omdbapi.com", {
-    params: {
-      apikey: "4e5e4294",
-      i: result.imdbID
-    }
-  });
-
-  document.querySelector(".movie__details").innerHTML = renderMovie(
-    response.data
+  rounds.append(
+    ...score.rounds.map((round) =>
+      element(
+        "div",
+        { className: "round" },
+        element("strong", { className: round.winner === "left" ? "won" : "" }, round.left),
+        element("span", {}, round.name),
+        element("strong", { className: round.winner === "right" ? "won" : "" }, round.right)
+      )
+    )
   );
 };
 
-//rendering info on the front end
-const renderMovie = details => {
-  return `
-  <div class="movie__details-div">
-  <img src=${details.Poster} alt="movie image" class="movie__details-image"/>
-  <div class="movie__details-div-small">
-  <h3 class="movie__details-heading">Title:</h3>
-  <h4 class="movie__details-heading">${details.Title}</h4>
-  <h3 class="movie__details-heading">Rated:</h3>
-  <h5 class="movie__details-heading">${details.Rated}</h5>
-  <h3 class="movie__details-heading">Director:</h3>
-  <h5 class="movie__details-heading">${details.Director}</h5>
-  <h3 class="movie__details-heading"Actors:></h3>
-  <h5 class="movie__details-heading">${details.Actors}</h5>
-  <h3 class="movie__details-heading">Awards:</h3>
-  <h5 class="movie__details-heading">${details.Awards}</h5>
-  <h3 class="movie__details-heading">Runtime:</h3>
-  <h5 class="movie__details-heading">${details.Runtime}</h5>
-  <h3 class="movie__details-heading">Released:</h3>
-  <h5 class="movie__details-heading">${details.Released}</h5>
-  <h3 class="movie__details-heading">Genre</h3>
-  <h5 class="movie__details-heading">${details.Genre}</h5>
-  </div>
-  </div>
-  `;
-};
+for (const [side, label] of [["left", "First movie"], ["right", "Second movie"]]) {
+  createAutoComplete({
+    root: document.querySelector(`#${side}`),
+    label,
+    search: searchMovies,
+    onSelect: async (choice, target) => {
+      const current = ++latest[side];
+      corners[side] = null;
+      showFight();
+      target.replaceChildren(element("p", {}, "Loading..."));
+      try {
+        const movie = await getMovie(choice.imdbID);
+        if (current !== latest[side]) return;
+        if (!movie) throw new Error("Movie not found");
+        corners[side] = movie;
+        showMovie(movie, target);
+        showFight();
+      } catch (error) {
+        console.error(error);
+        if (current === latest[side]) {
+          target.replaceChildren(
+            element("p", {}, "Couldn't load that movie. Please pick it again.")
+          );
+        }
+      }
+    },
+  });
+}
